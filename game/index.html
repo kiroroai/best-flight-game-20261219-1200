@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saltpost: the dawn mail run</title>
+<style>
+  :root {
+    --sea: #0d3f45;
+    --cream: #fdf6e9;
+    --brick: #b3402a;
+    --font: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    overflow-x: clip; overflow-y: hidden;
+    background: var(--sea); color: var(--cream);
+    font-family: var(--font);
+  }
+  main { height: 100%; }
+  canvas { display: block; cursor: crosshair; }
+  canvas:focus-visible { outline: 3px solid var(--brick); outline-offset: -3px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    canvas { cursor: default; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="sr-only">Saltpost, a dawn mail flight game</h1>
+  <canvas id="game" tabindex="0" aria-label="Saltpost flight game. Press Enter to fly. WASD or arrow keys pitch and roll, Shift and Ctrl set throttle, Space drops the mail sack."></canvas>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
