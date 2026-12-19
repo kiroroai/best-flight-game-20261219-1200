@@ -46,8 +46,9 @@ export function drawPlane(ctx, view) {
   ctx.font = '800 27px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.save();
-  ctx.translate(4, -82); ctx.transform(1, 0, -0.06, 0.72, 0, 0);
-  ctx.fillText('SALTPOST', 0, 8);
+  ctx.transform(1, 0, -0.06, 0.72, 0, 0);
+  ctx.fillText('SALT', -148, -104);
+  ctx.fillText('POST', 158, -108);
   ctx.restore();
   // Navigation lights on the wingtips.
   for (const [x, col] of [[-302, '#e4572e'], [316, '#7fc97f']]) {

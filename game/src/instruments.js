@@ -22,9 +22,10 @@ export function drawCompassStrip(ctx, w, heading) {
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x + 6, y + 4, cw - 12, 38, 8); ctx.clip();
   const pxPerDeg = 3.4;
-  for (let d = -70; d <= 70; d += 5) {
-    const val = ((deg + d) % 360 + 360) % 360;
-    const tx = w / 2 + d * pxPerDeg;
+  const firstTick = Math.floor((deg - 70) / 5) * 5;
+  for (let abs = firstTick; abs <= deg + 70; abs += 5) {
+    const val = ((abs % 360) + 360) % 360;
+    const tx = w / 2 + (abs - deg) * pxPerDeg;
     const major = val % 30 === 0;
     ctx.strokeStyle = major ? PALETTE.hudText : 'rgba(200,216,210,0.55)';
     ctx.lineWidth = major ? 2.4 : 1.4;
@@ -169,7 +170,7 @@ export function drawInstrumentPanel(ctx, w, h, plane) {
   bar(ctx, 668, y + 42, 218, 'FUEL', plane.fuel, PALETTE.gold);
   bar(ctx, 668, y + 96, 218, 'HULL', plane.hull, PALETTE.good);
   // Throttle lever in its slot, knob position matches the model.
-  const tx = 950, tTop = y + 24, tBot = y + 116;
+  const tx = 922, tTop = y + 24, tBot = y + 116;
   label(ctx, 'THROTTLE', tx + 26, y + 20, 13, PALETTE.hudDim, 'center');
   ctx.beginPath(); ctx.roundRect(tx, tTop, 16, tBot - tTop, 8);
   ctx.fillStyle = 'rgba(253,246,233,0.16)'; ctx.fill();
@@ -181,9 +182,9 @@ export function drawInstrumentPanel(ctx, w, h, plane) {
   ctx.strokeStyle = PALETTE.cream; ctx.lineWidth = 2; ctx.stroke();
   label(ctx, `${Math.round(plane.throttle * 100)}%`, tx + 21, knobY + 6, 15, PALETTE.hudText, 'center', 800);
   label(ctx, 'Shift / Ctrl', tx + 26, y + 136, 13, PALETTE.hudDim, 'center');
-  label(ctx, 'WASD or arrows: pitch and roll', w - 16, y + 44, 16, PALETTE.hudText, 'right', 700);
-  label(ctx, 'Space drop   R reset   P pause   M mute', w - 16, y + 72, 15, PALETTE.hudDim, 'right');
-  label(ctx, 'Drag mouse to steer gently', w - 16, y + 98, 15, PALETTE.hudDim, 'right');
+  label(ctx, 'WASD / arrows: pitch + roll', w - 16, y + 44, 16, PALETTE.hudText, 'right', 700);
+  label(ctx, 'Space drop   R reset   P pause', w - 16, y + 72, 15, PALETTE.hudDim, 'right');
+  label(ctx, 'Drag mouse to steer   M mute', w - 16, y + 98, 15, PALETTE.hudDim, 'right');
 }
 
 export function drawToast(ctx, w, text, sub) {

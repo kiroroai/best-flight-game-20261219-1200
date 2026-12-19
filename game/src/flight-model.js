@@ -18,7 +18,7 @@ export function stepFlight(p, input, dt, env = { windX: 0, windZ: 0 }) {
   if (p.crashed) return p;
   p.throttle = clamp(p.throttle + (input.throttleDelta || 0) * dt, 0, 1);
   if (p.fuel <= 0) p.throttle = 0;
-  p.fuel = Math.max(0, p.fuel - dt * (0.14 + p.throttle * 0.85));
+  p.fuel = Math.max(0, p.fuel - dt * (0.08 + p.throttle * 0.5));
 
   const targetSpeed = p.throttle * WORLD.maxSpeedKt - Math.sin(p.pitch) * 38;
   const accel = p.airborne ? 0.55 : 0.85;
