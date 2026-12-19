@@ -415,7 +415,7 @@ export function drawPickupFlare(ctx, cam, target, t) {
 // night fog cuts sight of the terrain while instruments stay lit.
 export function drawWeatherOverlay(ctx, cam, env, fogScale = 1) {
   if (env.dark > 0) {
-    ctx.fillStyle = `rgba(8,14,28,${env.dark * 0.34})`;
+    ctx.fillStyle = `rgba(8,14,28,${env.dark * 0.48})`;
     ctx.fillRect(0, 0, cam.w, cam.h);
   }
   const fog = (env.fog || 0) * fogScale;

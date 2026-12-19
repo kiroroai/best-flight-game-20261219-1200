@@ -205,8 +205,8 @@ export function drawInstrumentPanel(ctx, w, h, plane) {
   label(ctx, `${Math.round(plane.throttle * 100)}%`, tx + 21, knobY + 6, 15, PALETTE.hudText, 'center', 800);
   label(ctx, 'Shift / Ctrl', tx + 26, y + 136, 13, PALETTE.hudDim, 'center');
   label(ctx, 'WASD / arrows: pitch + roll', w - 16, y + 44, 16, PALETTE.hudText, 'right', 700);
-  label(ctx, 'Space drop / photo   Esc hangar   P pause', w - 16, y + 72, 15, PALETTE.hudDim, 'right');
-  label(ctx, 'Drag mouse to steer   R retry   M mute', w - 16, y + 98, 15, PALETTE.hudDim, 'right');
+  label(ctx, 'Space action   Esc hangar', w - 16, y + 72, 15, PALETTE.hudDim, 'right');
+  label(ctx, 'Drag to steer   R retry   P pause', w - 16, y + 98, 15, PALETTE.hudDim, 'right');
 }
 
 export function drawToast(ctx, w, text, sub) {
@@ -219,8 +219,8 @@ export function drawToast(ctx, w, text, sub) {
 
 export function drawTitleCard(ctx, w, h, mode, summary = '') {
   // Brief card over the live scene: the plane and terrain stay visible.
-  const bw = 560, bh = mode === 'title' ? 336 : 270;
-  const x = w - bw - 36, y = h * 0.24;
+  const bw = 520, bh = mode === 'title' ? 336 : 270;
+  const x = w - bw - 196, y = h * 0.24;
   panel(ctx, x, y, bw, bh, 16);
   if (mode === 'title') {
     label(ctx, 'SALTPOST', x + 34, y + 64, 52, PALETTE.hudText, 'left', 900);

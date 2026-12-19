@@ -413,10 +413,10 @@ function frame(now) {
   if (game.mode === 'hangar') {
     drawHangar(ctx, w, h, game);
   } else {
+    drawPlane(ctx, { w, h, plane: game.plane, t: game.t, frozen: game.frozen });
     if (game.mode === 'flying' || game.mode === 'title') {
       drawObjectiveMarker(ctx, cam, target, markerLabel(step));
     }
-    drawPlane(ctx, { w, h, plane: game.plane, t: game.t, frozen: game.frozen });
     const chain = CHAINS.find((c) => c.id === game.run.sortie.chain);
     drawObjective(ctx, {
       chainName: chain.name,

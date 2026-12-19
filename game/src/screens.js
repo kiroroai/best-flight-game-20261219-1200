@@ -61,7 +61,7 @@ export function drawRouteMap(ctx, x, y, w, h, campaign, selected) {
   }
   CHAINS.forEach((chain, i) => {
     const lx = x + 18 + (i % 2) * (w / 2 - 8);
-    const ly = y + h - 14 - Math.floor(i / 2) * 0;
+    const ly = y + h - 34 + Math.floor(i / 2) * 20;
     ctx.fillStyle = CHAIN_COLORS[chain.id];
     ctx.fillRect(lx, ly - 10, 14, 5);
     text(ctx, chain.name, lx + 20, ly, 12, PALETTE.hudDim, 'left', 700);
