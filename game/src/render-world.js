@@ -236,25 +236,24 @@ export function drawRing(ctx, cam, ring, state, t) {
   if (screen.some((p) => !p)) return;
   const pulse = state === 'next' ? 1 + Math.sin(t * 4) * 0.12 : 1;
   ctx.lineCap = 'round';
+  // Dark rim under the gold so the hoop keeps its edge against pale sky.
+  // The objective marker carries the RING label, so none is drawn here.
+  const rim = clamp(14 * screen[0].scale * pulse, 5, 26);
   ctx.beginPath();
   screen.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-  ctx.strokeStyle = state === 'done' ? 'rgba(127,201,127,0.75)' : state === 'next' ? '#e8b13c' : 'rgba(232,177,60,0.55)';
-  ctx.lineWidth = clamp(7 * screen[0].scale * pulse, 2.5, 15);
+  ctx.strokeStyle = 'rgba(58,38,18,0.85)';
+  ctx.lineWidth = rim;
+  ctx.stroke();
+  ctx.beginPath();
+  screen.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.strokeStyle = state === 'done' ? 'rgba(127,201,127,0.9)' : '#e8b13c';
+  ctx.lineWidth = clamp(9 * screen[0].scale * pulse, 3, 18);
   ctx.stroke();
   ctx.beginPath();
   screen.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
   ctx.strokeStyle = 'rgba(255,243,207,0.9)';
   ctx.lineWidth = clamp(2.2 * screen[0].scale, 1, 5);
   ctx.stroke();
-  if (state === 'next') {
-    const c = project(cam, ring.x, ring.y, ring.z);
-    if (c) {
-      ctx.fillStyle = '#fdf6e9';
-      ctx.font = `700 ${clamp(17 * c.scale, 12, 30)}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.fillText('RING', c.x, c.y - ring.r * c.scale - 12);
-    }
-  }
 }
 
 export function drawDropTarget(ctx, cam, t) {
@@ -291,7 +290,7 @@ export function drawPackage(ctx, cam, pkg) {
   if (!pkg) return;
   const p = project(cam, pkg.x, pkg.y, pkg.z);
   if (!p) return;
-  const s = clamp(13 * p.scale, 5, 30);
+  const s = clamp(17 * p.scale, 6, 40);
   if (!pkg.landed) {
     ctx.strokeStyle = 'rgba(253,246,233,0.9)'; ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -300,6 +299,7 @@ export function drawPackage(ctx, cam, pkg) {
     ctx.stroke();
     ctx.fillStyle = '#e8b13c';
     ctx.beginPath(); ctx.arc(p.x, p.y - s * 1.5, s * 0.95, Math.PI, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(58,38,18,0.8)'; ctx.lineWidth = 1.8; ctx.stroke();
   }
   ctx.fillStyle = '#a8763e';
   ctx.fillRect(p.x - s * 0.55, p.y - s * 0.4, s * 1.1, s * 0.85);
@@ -358,10 +358,16 @@ export function drawWorld(ctx, cam, view) {
   for (const rw of RUNWAYS) drawRunway(ctx, cam, rw, view.activeRunway === rw.id);
   for (const lh of LIGHTHOUSES) drawLighthouse(ctx, cam, lh, view.t, view.storm);
   if (view.showTarget) drawDropTarget(ctx, cam, view.t);
-  RINGS.forEach((ring, i) => {
-    const state = i < view.ringsDone ? 'done' : i === view.ringsDone && view.missionIndex === 0 ? 'next' : 'later';
-    if (view.missionIndex === 0 || i < view.ringsDone) drawRing(ctx, cam, ring, state, view.t);
-  });
+  // Rings belong to the first mission: the hoop being flown and the ones
+  // already threaded. Later hoops and later missions draw none, so the
+  // next hoop never competes with hoops behind it.
+  if (view.missionIndex === 0) {
+    RINGS.forEach((ring, i) => {
+      if (i <= view.ringsDone) {
+        drawRing(ctx, cam, ring, i < view.ringsDone ? 'done' : 'next', view.t);
+      }
+    });
+  }
   drawPackage(ctx, cam, view.pkg);
   // Plane shadow on sea or salt, so height reads without checking numbers.
   const gy = groundHeightAt(view.plane.x, view.plane.z);

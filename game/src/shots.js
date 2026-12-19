@@ -7,15 +7,17 @@ export function applyShot(game, name) {
   game.pkg = null;
   game.toast = ''; game.toastSub = '';
   if (name === 'cover') {
-    Object.assign(p, { x: -80, y: 128, z: -420, heading: -0.13, pitch: 0.1, bank: -0.14,
-      speedKt: 97, throttle: 0.68, fuel: 88, hull: 100, vy: 2.4, airborne: true, propAngle: 0.7 });
-    Object.assign(s, { index: 0, ringsDone: 1, score: 150 });
+    // Banking right toward ring 1: the hoop sits whole above the lowered
+    // right wing, with the home runway running away below it.
+    Object.assign(p, { x: 110, y: 100, z: -180, heading: -0.49, pitch: 0.1, bank: 0.24,
+      speedKt: 97, throttle: 0.68, fuel: 96, hull: 100, vy: 2.4, airborne: true, propAngle: 0.7 });
+    Object.assign(s, { index: 0, ringsDone: 0, score: 0 });
     game.t = 3.2;
   } else if (name === 'drop') {
     Object.assign(p, { x: 700, y: 196, z: 1620, heading: 0.62, pitch: 0.02, bank: 0.22,
       speedKt: 88, throttle: 0.55, fuel: 64, hull: 96, vy: -0.6, airborne: true, propAngle: 1.9 });
     Object.assign(s, { index: 1, ringsDone: 3, score: 450 });
-    game.pkg = { x: 848, y: 152, z: 1852, vx: 18, vy: -9, vz: 22, landed: false };
+    game.pkg = { x: 890, y: 150, z: 1770, vx: 12, vy: -8, vz: 16, landed: false };
     game.toast = 'Mail away';
     game.toastSub = 'Crosswind pushes the sack east. Lead the flag.';
     game.t = 7.4;

@@ -15,10 +15,12 @@ export const RUNWAYS = [
   { id: 'home', name: 'Home runway', x: 0, z: 0, heading: 0, length: 560, width: 44, elev: 20 },
   { id: 'storm', name: 'Storm Rock strip', x: -780, z: 2920, heading: 0.35, length: 300, width: 34, elev: 34 },
 ];
+// Ring radius is shared by the drawing and the pass test, so the hoop
+// the player sees is exactly the hoop that counts.
 export const RINGS = [
-  { x: 0, y: 150, z: 760, r: 46 },
-  { x: 230, y: 185, z: 1280, r: 46 },
-  { x: 40, y: 165, z: 1720, r: 46 },
+  { x: 0, y: 150, z: 760, r: 80 },
+  { x: 230, y: 185, z: 1280, r: 80 },
+  { x: 40, y: 165, z: 1720, r: 80 },
 ];
 export const DROP_TARGET = { x: 980, z: 1980, r: 95 };
 export const LIGHTHOUSES = [
