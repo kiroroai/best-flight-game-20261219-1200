@@ -1,7 +1,7 @@
 // HUD and instrument panel: big readable numbers, compass strip, lit gauges.
-// Everything a pilot checks sits in the same place on every screen.
+// Everything a pilot checks sits in the same place on every screen: sortie
+// and radio top left, ALT SPD HDG top right, gauges along the bottom.
 import { PALETTE, FONT, clamp, headingDeg } from './config.js';
-import { missionChecklist } from './missions.js';
 
 function panel(ctx, x, y, w, h, r = 12) {
   ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
@@ -67,20 +67,22 @@ export function drawFlightData(ctx, w, plane) {
 }
 
 export function drawObjective(ctx, view) {
-  const { mission, objective, distance, state } = view;
-  panel(ctx, 16, 14, 372, 118, 12);
-  label(ctx, mission.title.toUpperCase(), 32, 42, 16, PALETTE.gold);
-  label(ctx, objective.text, 32, 70, 20, PALETTE.hudText, 'left', 800);
-  const dist = distance >= 1000 ? `${(distance / 1000).toFixed(1)} km` : `${distance} m`;
-  label(ctx, `Target ${dist}   Wind ${view.windLabel}`, 32, 98, 16, PALETTE.hudDim);
-  label(ctx, `Score ${state.score}`, 32, 122, 16, PALETTE.hudDim);
-  // Checklist of the whole mail run, done legs ticked.
-  const items = missionChecklist(state);
-  const cy = 146;
-  panel(ctx, 16, cy, 264, 26 + items.length * 27, 12);
+  panel(ctx, 16, 14, 404, 132, 12);
+  label(ctx, `${view.chainName}  ·  Sortie ${view.sortieNumber} of 12`, 32, 40, 15, PALETTE.gold);
+  label(ctx, view.sortieName, 32, 66, 21, PALETTE.hudText, 'left', 800);
+  label(ctx, view.objectiveText, 32, 92, 16, PALETTE.hudText, 'left', 700);
+  const dist = view.distance >= 1000
+    ? `${(view.distance / 1000).toFixed(view.exactRange ? 2 : 1)} km`
+    : `${view.distance} m`;
+  label(ctx, `Target ${dist}   Wind ${view.windLabel}`, 32, 116, 15, PALETTE.hudDim);
+  label(ctx, `${view.frontName}   Scrip ${view.scrip}`, 32, 137, 15, PALETTE.hudDim);
+  // Chain progress with grades, so the season reads at a glance.
+  const items = view.chainProgress;
+  const cy = 160;
+  panel(ctx, 16, cy, 300, 24 + items.length * 26, 12);
   items.forEach((item, i) => {
-    const y = cy + 34 + i * 27;
-    ctx.strokeStyle = item.done ? PALETTE.good : 'rgba(200,216,210,0.6)';
+    const y = cy + 32 + i * 26;
+    ctx.strokeStyle = item.done ? PALETTE.good : item.current ? PALETTE.gold : 'rgba(200,216,210,0.6)';
     ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.roundRect(32, y - 14, 17, 17, 4); ctx.stroke();
     if (item.done) {
@@ -89,8 +91,28 @@ export function drawObjective(ctx, view) {
       ctx.moveTo(35, y - 5); ctx.lineTo(39.5, y - 0.5); ctx.lineTo(47, y - 12);
       ctx.stroke();
     }
-    label(ctx, item.label, 58, y, 16, item.done ? PALETTE.good : PALETTE.hudText, 'left', item.done ? 700 : 600);
+    label(ctx, item.label, 58, y, 15,
+      item.done ? PALETTE.good : item.current ? PALETTE.gold : PALETTE.hudText,
+      'left', item.current ? 800 : 600);
+    if (item.grade) label(ctx, item.grade, 300, y, 16, PALETTE.gold, 'right', 900);
   });
+  // Radio strip: the tower line for this moment of the sortie.
+  if (view.radio) {
+    const ry = cy + 24 + items.length * 26 + 10;
+    panel(ctx, 16, ry, 478, 44, 10);
+    label(ctx, 'RADIO', 32, ry + 28, 13, PALETTE.gold);
+    label(ctx, view.radio, 92, ry + 28, 14, PALETTE.hudText, 'left', 600);
+  }
+  if (view.cargo !== null && view.cargo !== undefined) {
+    const by = 160 + 24 + items.length * 26 + (view.radio ? 64 : 10);
+    panel(ctx, 16, by, 300, 48, 10);
+    label(ctx, 'BRINE JARS', 32, by + 20, 13, PALETTE.gold);
+    label(ctx, `${Math.round(view.cargo)}% intact`, 300, by + 20, 15, PALETTE.hudText, 'right', 800);
+    ctx.beginPath(); ctx.roundRect(32, by + 28, 268, 10, 5);
+    ctx.fillStyle = 'rgba(253,246,233,0.16)'; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(32, by + 28, Math.max(6, 268 * clamp(view.cargo, 0, 100) / 100), 10, 5);
+    ctx.fillStyle = view.cargo < 40 ? PALETTE.warn : PALETTE.good; ctx.fill();
+  }
 }
 
 function gauge(ctx, cx, cy, r, title, value, min, max, unit, redFrom) {
@@ -167,7 +189,7 @@ export function drawInstrumentPanel(ctx, w, h, plane) {
   gauge(ctx, 268, cy, 50, 'ALTIMETER', plane.y * 3.281, 0, 2000, 'ft');
   gauge(ctx, 418, cy, 50, 'AIRSPEED', plane.speedKt, 0, 160, 'kt', 130);
   gauge(ctx, 568, cy, 50, 'VERT SPEED', plane.vy * 196.85, -1000, 1000, 'fpm');
-  bar(ctx, 668, y + 42, 218, 'FUEL', plane.fuel, PALETTE.gold);
+  bar(ctx, 668, y + 42, 218, 'FUEL', plane.fuel / (plane.fuelCap || 100) * 100, PALETTE.gold);
   bar(ctx, 668, y + 96, 218, 'HULL', plane.hull, PALETTE.good);
   // Throttle lever in its slot, knob position matches the model.
   const tx = 922, tTop = y + 24, tBot = y + 116;
@@ -183,8 +205,8 @@ export function drawInstrumentPanel(ctx, w, h, plane) {
   label(ctx, `${Math.round(plane.throttle * 100)}%`, tx + 21, knobY + 6, 15, PALETTE.hudText, 'center', 800);
   label(ctx, 'Shift / Ctrl', tx + 26, y + 136, 13, PALETTE.hudDim, 'center');
   label(ctx, 'WASD / arrows: pitch + roll', w - 16, y + 44, 16, PALETTE.hudText, 'right', 700);
-  label(ctx, 'Space drop   R reset   P pause', w - 16, y + 72, 15, PALETTE.hudDim, 'right');
-  label(ctx, 'Drag mouse to steer   M mute', w - 16, y + 98, 15, PALETTE.hudDim, 'right');
+  label(ctx, 'Space drop / photo   Esc hangar   P pause', w - 16, y + 72, 15, PALETTE.hudDim, 'right');
+  label(ctx, 'Drag mouse to steer   R retry   M mute', w - 16, y + 98, 15, PALETTE.hudDim, 'right');
 }
 
 export function drawToast(ctx, w, text, sub) {
@@ -195,30 +217,34 @@ export function drawToast(ctx, w, text, sub) {
   if (sub) label(ctx, sub, w / 2, y + 63, 16, PALETTE.hudDim, 'center');
 }
 
-export function drawTitleCard(ctx, w, h, mode) {
+export function drawTitleCard(ctx, w, h, mode, summary = '') {
   // Brief card over the live scene: the plane and terrain stay visible.
-  const bw = 520, bh = mode === 'title' ? 300 : 250;
-  const x = w - bw - 36, y = h * 0.3;
+  const bw = 560, bh = mode === 'title' ? 336 : 270;
+  const x = w - bw - 36, y = h * 0.24;
   panel(ctx, x, y, bw, bh, 16);
   if (mode === 'title') {
-    label(ctx, 'SALTPOST', x + 34, y + 66, 52, PALETTE.hudText, 'left', 900);
-    label(ctx, 'The dawn mail run over the salt islands', x + 36, y + 100, 19, PALETTE.gold, 'left', 700);
+    label(ctx, 'SALTPOST', x + 34, y + 64, 52, PALETTE.hudText, 'left', 900);
+    label(ctx, '12 sorties, 4 island chains, 3 storm fronts,', x + 36, y + 100, 20, PALETTE.gold, 'left', 800);
+    label(ctx, '12 refits, 20 feats', x + 36, y + 128, 20, PALETTE.gold, 'left', 800);
     const lines = [
-      'Thread three gold rings, drop the mail sack,',
-      'land in the storm, then bring her home.',
-      'Fuel burns with throttle. Slow and nose high stalls.',
+      'Fly the mail season over the salt islands.',
+      'Rings, drops, low gates, fragile jars, night fog,',
+      'photo recon, a rescue pickup, a dead engine.',
+      'Earn scrip, refit the plane in the hangar,',
+      'and grade every sortie S to C.',
     ];
-    lines.forEach((line, i) => label(ctx, line, x + 36, y + 140 + i * 27, 17, PALETTE.hudText, 'left', 600));
-    ctx.beginPath(); ctx.roundRect(x + 34, y + 232, 300, 46, 10);
+    lines.forEach((line, i) => label(ctx, line, x + 36, y + 164 + i * 26, 16.5, PALETTE.hudText, 'left', 600));
+    ctx.beginPath(); ctx.roundRect(x + 34, y + 268, 330, 46, 10);
     ctx.fillStyle = PALETTE.brick; ctx.fill();
-    label(ctx, 'Press Enter to fly', x + 184, y + 262, 20, PALETTE.hudText, 'center', 800);
+    label(ctx, 'Press Enter for the hangar', x + 199, y + 298, 19, PALETTE.hudText, 'center', 800);
   } else {
-    label(ctx, mode === 'won' ? 'Mail delivered' : 'The run ends here', x + 34, y + 62, 38, PALETTE.hudText, 'left', 900);
+    label(ctx, mode === 'won' ? 'Season complete' : 'Down in the salt', x + 34, y + 62, 38, PALETTE.hudText, 'left', 900);
     label(ctx, mode === 'won'
-      ? 'Four legs flown before breakfast. The kettle is on.'
+      ? 'All 12 sorties flown. The kettle is on.'
       : 'The salt pans keep what they catch. Fly it again.', x + 36, y + 100, 17, PALETTE.hudText, 'left', 600);
-    ctx.beginPath(); ctx.roundRect(x + 34, y + 150, 300, 46, 10);
+    if (summary) label(ctx, summary, x + 36, y + 132, 16, PALETTE.gold, 'left', 700);
+    ctx.beginPath(); ctx.roundRect(x + 34, y + 176, 360, 46, 10);
     ctx.fillStyle = PALETTE.brick; ctx.fill();
-    label(ctx, 'Press R to fly again', x + 184, y + 180, 20, PALETTE.hudText, 'center', 800);
+    label(ctx, mode === 'won' ? 'Enter: hangar and logbook' : 'R retry sortie   Enter hangar', x + 214, y + 206, 18, PALETTE.hudText, 'center', 800);
   }
 }

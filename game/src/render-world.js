@@ -1,7 +1,7 @@
 // Pseudo 3D world rendering: own polygon projection, no library.
 // Camera sits behind and above the plane, looking along its heading.
 import { PALETTE, clamp, seededRandom } from './config.js';
-import { ISLANDS, RUNWAYS, RINGS, DROP_TARGET, LIGHTHOUSES, townHouses, groundHeightAt } from './terrain.js';
+import { ISLANDS, RUNWAYS, LIGHTHOUSES, townHouses, groundHeightAt } from './terrain.js';
 
 export function makeCamera(plane, w, h) {
   const back = 95, up = 34;
@@ -44,13 +44,15 @@ function poly(ctx, cam, pts, fill, stroke) {
   return true;
 }
 
-export function drawSky(ctx, cam, storm, t) {
+export function drawSky(ctx, cam, env, t) {
+  const storm = env.storm, dark = env.dark || 0;
   const g = ctx.createLinearGradient(0, 0, 0, cam.horizon + 90);
-  if (storm) { g.addColorStop(0, '#4c5a63'); g.addColorStop(0.7, '#7d8b8d'); g.addColorStop(1, '#a8aca0'); }
+  if (dark > 0.6) { g.addColorStop(0, '#101c2e'); g.addColorStop(0.7, '#24334a'); g.addColorStop(1, '#4a4a55'); }
+  else if (storm) { g.addColorStop(0, '#4c5a63'); g.addColorStop(0.7, '#7d8b8d'); g.addColorStop(1, '#a8aca0'); }
   else { g.addColorStop(0, PALETTE.skyTop); g.addColorStop(0.55, PALETTE.skyMid); g.addColorStop(1, PALETTE.skyLow); }
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, cam.w, cam.h);
-  if (!storm) {
+  if (!storm && dark <= 0.6) {
     // Low dawn sun ahead-left, with a soft halo.
     const sx = cam.w * 0.72, sy = cam.horizon - 92;
     const halo = ctx.createRadialGradient(sx, sy, 8, sx, sy, 190);
@@ -62,7 +64,7 @@ export function drawSky(ctx, cam, storm, t) {
     ctx.beginPath(); ctx.arc(sx, sy, 34, 0, Math.PI * 2);
     ctx.fillStyle = PALETTE.sun; ctx.fill();
   }
-  drawCloudLayer(ctx, cam, storm, t);
+  drawCloudLayer(ctx, cam, storm || dark > 0.6, t);
 }
 
 const CLOUDS = (() => {
@@ -96,9 +98,10 @@ function drawCloudLayer(ctx, cam, storm, t) {
   }
 }
 
-export function drawSea(ctx, cam, storm, t) {
+export function drawSea(ctx, cam, env, t) {
+  const storm = env.storm, dark = env.dark || 0;
   const g = ctx.createLinearGradient(0, cam.horizon, 0, cam.h);
-  g.addColorStop(0, storm ? '#33565c' : '#2a7a7d');
+  g.addColorStop(0, dark > 0.6 ? '#122a38' : storm ? '#33565c' : '#2a7a7d');
   g.addColorStop(0.35, PALETTE.sea);
   g.addColorStop(1, PALETTE.seaDeep);
   ctx.fillStyle = g;
@@ -121,7 +124,7 @@ export function drawSea(ctx, cam, storm, t) {
 }
 
 const TERRACE_FILLS = ['#c8a06b', '#f0dcba', '#fdf6e9', '#e9c98f', '#fdf6e9', '#7fb8ad', '#fdf6e9'];
-export function drawIsland(ctx, cam, isl, storm) {
+export function drawIsland(ctx, cam, isl, storm, dark = 0) {
   const layers = 7;
   for (let i = 0; i < layers; i++) {
     const f = i / layers;
@@ -135,7 +138,8 @@ export function drawIsland(ctx, cam, isl, storm) {
       pts.push([isl.x + Math.cos(a) * r * wob, y, isl.z + Math.sin(a) * r * wob]);
     }
     let fill = TERRACE_FILLS[i];
-    if (storm) fill = ['#6d6a5e', '#8b8672', '#a49d86', '#8b8672', '#a49d86', '#5d7a76', '#a49d86'][i];
+    if (dark > 0.6) fill = ['#2e3440', '#3d4450', '#4c5462', '#3d4450', '#4c5462', '#2c4a4c', '#4c5462'][i];
+    else if (storm) fill = ['#6d6a5e', '#8b8672', '#a49d86', '#8b8672', '#a49d86', '#5d7a76', '#a49d86'][i];
     poly(ctx, cam, pts, fill, 'rgba(122,84,48,0.35)');
   }
   // Salt pan glints on the top terrace.
@@ -148,7 +152,7 @@ export function drawIsland(ctx, cam, isl, storm) {
   }
 }
 
-export function drawRunway(ctx, cam, rw, active) {
+export function drawRunway(ctx, cam, rw, active, lampScale = 1) {
   const sin = Math.sin(rw.heading), cos = Math.cos(rw.heading);
   const corner = (along, across) => [
     rw.x + sin * along + cos * across, rw.elev + 1.2, rw.z + cos * along - sin * across,
@@ -169,7 +173,7 @@ export function drawRunway(ctx, cam, rw, active) {
       const [x, y, z] = corner(d, side);
       const p = project(cam, x, y + 2, z);
       if (!p) continue;
-      const r = clamp(3.2 * p.scale, 1.4, 6);
+      const r = clamp(3.2 * p.scale * lampScale, 1.4, 6 * lampScale);
       ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
       ctx.fillStyle = active ? '#ffd97a' : '#e8cfa0'; ctx.fill();
     }
@@ -256,18 +260,18 @@ export function drawRing(ctx, cam, ring, state, t) {
   ctx.stroke();
 }
 
-export function drawDropTarget(ctx, cam, t) {
-  const gy = groundHeightAt(DROP_TARGET.x, DROP_TARGET.z);
-  for (const [r, fill] of [[DROP_TARGET.r, 'rgba(179,64,42,0.85)'], [DROP_TARGET.r * 0.62, '#fdf6e9'], [DROP_TARGET.r * 0.34, '#b3402a']]) {
+export function drawDropTarget(ctx, cam, t, target) {
+  const gy = groundHeightAt(target.x, target.z);
+  for (const [r, fill] of [[target.r, 'rgba(179,64,42,0.85)'], [target.r * 0.62, '#fdf6e9'], [target.r * 0.34, '#b3402a']]) {
     const pts = [];
     for (let i = 0; i < 28; i++) {
       const a = (i / 28) * Math.PI * 2;
-      pts.push([DROP_TARGET.x + Math.cos(a) * r, gy + 2, DROP_TARGET.z + Math.sin(a) * r]);
+      pts.push([target.x + Math.cos(a) * r, gy + 2, target.z + Math.sin(a) * r]);
     }
     poly(ctx, cam, pts, fill);
   }
-  const poleBase = project(cam, DROP_TARGET.x, gy, DROP_TARGET.z);
-  const poleTop = project(cam, DROP_TARGET.x, gy + 58, DROP_TARGET.z);
+  const poleBase = project(cam, target.x, gy, target.z);
+  const poleTop = project(cam, target.x, gy + 58, target.z);
   if (poleBase && poleTop) {
     ctx.strokeStyle = '#22333a'; ctx.lineWidth = clamp(3 * poleBase.scale, 1.5, 5);
     ctx.beginPath(); ctx.moveTo(poleBase.x, poleBase.y); ctx.lineTo(poleTop.x, poleTop.y); ctx.stroke();
@@ -345,29 +349,107 @@ export function drawRain(ctx, cam, t, seed) {
   ctx.fillRect(0, 0, cam.w, cam.h);
 }
 
+// Low gate: two striped poles and a ceiling bar at the exact height
+// the objective test uses, so the limit is seen, not just read.
+export function drawLowGate(ctx, cam, step, t) {
+  const gy = 0;
+  for (const side of [-70, 70]) {
+    const base = project(cam, step.target.x + side, gy, step.target.z);
+    const top = project(cam, step.target.x + side, step.maxAlt, step.target.z);
+    if (!base || !top) continue;
+    ctx.strokeStyle = '#b3402a';
+    ctx.lineWidth = clamp(4 * base.scale, 2, 7);
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(top.x, top.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(top.x, top.y, clamp(5 * base.scale, 2.5, 8), 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd97a'; ctx.fill();
+  }
+  const left = project(cam, step.target.x - 70, step.maxAlt, step.target.z);
+  const right = project(cam, step.target.x + 70, step.maxAlt, step.target.z);
+  if (left && right) {
+    ctx.strokeStyle = 'rgba(232,177,60,0.95)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([14, 9]);
+    ctx.beginPath(); ctx.moveTo(left.x, left.y); ctx.lineTo(right.x, right.y); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+// Photo point: a survey cross on the ground with corner brackets, the
+// framing the camera test measures distance against.
+export function drawPhotoPoint(ctx, cam, point) {
+  const gy = groundHeightAt(point.x, point.z);
+  const c = project(cam, point.x, gy + 2, point.z);
+  if (!c) return;
+  const s = clamp(90 * c.scale, 18, 130);
+  ctx.strokeStyle = '#fdf6e9'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    ctx.beginPath();
+    ctx.moveTo(c.x + sx * s, c.y + sy * s * 0.42 - sy * 16);
+    ctx.lineTo(c.x + sx * s, c.y + sy * s * 0.42);
+    ctx.lineTo(c.x + sx * s - sx * 22, c.y + sy * s * 0.42);
+    ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(c.x, c.y, 5, 0, Math.PI * 2);
+  ctx.fillStyle = '#e8b13c'; ctx.fill();
+}
+// Rescue flare: red smoke column the pickup pass is judged against.
+export function drawPickupFlare(ctx, cam, target, t) {
+  const gy = groundHeightAt(target.x, target.z);
+  for (let i = 0; i < 7; i++) {
+    const f = ((t * 0.35 + i / 7) % 1);
+    const p = project(cam, target.x + Math.sin(t + i) * 6, gy + 8 + f * 95, target.z);
+    if (!p) continue;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, clamp((8 + f * 26) * p.scale, 3, 42), 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(228,87,46,${0.5 * (1 - f)})`;
+    ctx.fill();
+  }
+  const base = project(cam, target.x, gy + 3, target.z);
+  if (base) {
+    ctx.beginPath(); ctx.arc(base.x, base.y, clamp(7 * base.scale, 3, 10), 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd97a'; ctx.fill();
+  }
+}
+// Fog and darkness sit over the world but under the plane and HUD, so
+// night fog cuts sight of the terrain while instruments stay lit.
+export function drawWeatherOverlay(ctx, cam, env, fogScale = 1) {
+  if (env.dark > 0) {
+    ctx.fillStyle = `rgba(8,14,28,${env.dark * 0.34})`;
+    ctx.fillRect(0, 0, cam.w, cam.h);
+  }
+  const fog = (env.fog || 0) * fogScale;
+  if (fog > 0.02) {
+    const g = ctx.createLinearGradient(0, cam.horizon - 190, 0, cam.h);
+    g.addColorStop(0, `rgba(205,216,220,${fog * 0.75})`);
+    g.addColorStop(0.55, `rgba(205,216,220,${fog * 0.34})`);
+    g.addColorStop(1, 'rgba(205,216,220,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, cam.w, cam.h);
+  }
+  if (env.rain > 0) drawRain(ctx, cam, env.t || 0, 4242);
+}
+
 export function drawWorld(ctx, cam, view) {
-  drawSky(ctx, cam, view.storm, view.t);
-  drawSea(ctx, cam, view.storm, view.t);
+  const env = view.env;
+  drawSky(ctx, cam, env, view.t);
+  drawSea(ctx, cam, env, view.t);
   const islands = [...ISLANDS]
     .map((isl) => ({ isl, d: Math.hypot(isl.x - cam.x, isl.z - cam.z) }))
     .sort((a, b) => b.d - a.d);
   for (const { isl } of islands) {
-    drawIsland(ctx, cam, isl, view.storm);
+    drawIsland(ctx, cam, isl, env.storm, env.dark);
     drawTown(ctx, cam, isl);
   }
-  for (const rw of RUNWAYS) drawRunway(ctx, cam, rw, view.activeRunway === rw.id);
-  for (const lh of LIGHTHOUSES) drawLighthouse(ctx, cam, lh, view.t, view.storm);
-  if (view.showTarget) drawDropTarget(ctx, cam, view.t);
-  // Rings belong to the first mission: the hoop being flown and the ones
-  // already threaded. Later hoops and later missions draw none, so the
-  // next hoop never competes with hoops behind it.
-  if (view.missionIndex === 0) {
-    RINGS.forEach((ring, i) => {
-      if (i <= view.ringsDone) {
-        drawRing(ctx, cam, ring, i < view.ringsDone ? 'done' : 'next', view.t);
-      }
-    });
-  }
+  const lampScale = env.dark > 0.5 ? (view.lampRange ? 2.1 : 1.45) : 1;
+  for (const rw of RUNWAYS) drawRunway(ctx, cam, rw, view.activeRunway === rw.id, lampScale);
+  for (const lh of LIGHTHOUSES) drawLighthouse(ctx, cam, lh, view.t, env.storm || env.dark > 0.5);
+  const step = view.step;
+  if (step && step.kind === 'drop') drawDropTarget(ctx, cam, view.t, step.dropTarget);
+  if (step && step.kind === 'ring') drawRing(ctx, cam, step.ring, 'next', view.t);
+  if (step && step.kind === 'lowgate') drawLowGate(ctx, cam, step, view.t);
+  if (step && step.kind === 'photo') drawPhotoPoint(ctx, cam, step.point);
+  if (step && step.kind === 'pickup') drawPickupFlare(ctx, cam, step.target, view.t);
   drawPackage(ctx, cam, view.pkg);
   // Plane shadow on sea or salt, so height reads without checking numbers.
   const gy = groundHeightAt(view.plane.x, view.plane.z);

@@ -1,14 +1,17 @@
-// Keyboard and mouse input. Keys set targets, the flight model smooths them.
+// Keyboard and mouse input. Keys set targets, the flight model smooths
+// them. Menu screens get every key and click through hooks, so the
+// hangar, refit bench and logbook are flown with the same hands.
 export function createInput(canvas, hooks) {
   const keys = new Set();
   const input = { pitch: 0, roll: 0, throttleDelta: 0, mousePitch: 0, mouseRoll: 0 };
-  let dragging = false, dragX = 0, dragY = 0;
+  let dragging = false, dragX = 0, dragY = 0, downX = 0, downY = 0;
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
     if (e.repeat) return;
     keys.add(k);
+    if (hooks.onKey && hooks.onKey(k)) return;
     if (k === ' ') hooks.onDrop();
     if (k === 'enter') hooks.onStart();
     if (k === 'r') hooks.onReset();
@@ -18,10 +21,13 @@ export function createInput(canvas, hooks) {
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
   canvas.addEventListener('pointerdown', (e) => {
     dragging = true; dragX = e.clientX; dragY = e.clientY;
+    downX = e.clientX; downY = e.clientY;
     hooks.onStart();
   });
-  window.addEventListener('pointerup', () => {
+  window.addEventListener('pointerup', (e) => {
+    const wasDrag = Math.hypot(e.clientX - downX, e.clientY - downY) > 7;
     dragging = false; input.mousePitch = 0; input.mouseRoll = 0;
+    if (!wasDrag && hooks.onClick) hooks.onClick(e.clientX, e.clientY);
   });
   window.addEventListener('pointermove', (e) => {
     if (!dragging) return;

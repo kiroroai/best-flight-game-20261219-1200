@@ -1,56 +1,68 @@
-// The dawn mail run: four legs with different goals, wind and weather.
-import { RINGS, DROP_TARGET, RUNWAYS } from './terrain.js';
+// Sortie runtime: the live state of one flight, from spawn to debrief.
+// Objective checks themselves live in main.js next to the events they
+// read; this file owns the run record and target geometry.
+import { runwayById } from './terrain.js';
+import { createPlane } from './flight-model.js';
 
-export const MISSIONS = [
-  {
-    id: 'rings', title: 'Mission 1: Dawn rings',
-    brief: 'Take off north and thread the three gold rings.',
-    windX: 1.2, windZ: 0, storm: false,
-  },
-  {
-    id: 'drop', title: 'Mission 2: Harbour drop',
-    brief: 'Drop the mail sack on the flag at Drop Isle. Mind the crosswind.',
-    windX: 6.5, windZ: -1.5, storm: false,
-  },
-  {
-    id: 'storm', title: 'Mission 3: Storm Rock rescue',
-    brief: 'Land on the short strip at Storm Rock before the fuel runs dry.',
-    windX: -8, windZ: 3, storm: true,
-  },
-  {
-    id: 'home', title: 'Mission 4: Bring her home',
-    brief: 'Fly back south and land on the home runway.',
-    windX: 2.5, windZ: 1, storm: false,
-  },
-];
-
-export function createMissionState() {
-  return { index: 0, ringsDone: 0, dropDone: false, stormDone: false, homeDone: false, score: 0, finished: false };
+export function createRun(sortie, params) {
+  return {
+    sortie,
+    stepIndex: 0,
+    elapsed: 0,
+    precision: 0,
+    cargo: 100,
+    sackReady: sortie.steps.some((s) => s.kind === 'drop'),
+    photosTaken: 0,
+    radioStage: 0,
+    hintUntil: 0,
+    finished: false,
+    hullStart: 100,
+    fuelStart: Math.min(params.fuelCap, sortie.fuel),
+  };
 }
-export function currentObjective(state, plane) {
-  const m = MISSIONS[state.index];
-  if (!m) return { text: 'Mail run complete', target: null };
-  if (m.id === 'rings') {
-    const ring = RINGS[state.ringsDone];
-    return { text: `Thread ring ${state.ringsDone + 1} of 3`, target: ring, kind: 'ring' };
+export function spawnPlane(sortie, params) {
+  const plane = createPlane();
+  plane.fuel = Math.min(params.fuelCap, sortie.fuel + Math.max(0, params.fuelCap - 100));
+  plane.hull = 100;
+  const start = sortie.start;
+  if (start.runway) {
+    const rw = runwayById(start.runway);
+    const back = rw.length / 2 - 45;
+    plane.x = rw.x - Math.sin(rw.heading) * back;
+    plane.z = rw.z - Math.cos(rw.heading) * back;
+    plane.y = rw.elev + 3;
+    plane.heading = rw.heading;
+    plane.airborne = false;
+  } else {
+    Object.assign(plane, {
+      x: start.x, y: start.y, z: start.z, heading: start.heading,
+      speedKt: start.speedKt, throttle: start.throttle,
+      pitch: 0.04, bank: 0, vy: 0, airborne: true, groundRoll: false,
+    });
   }
-  if (m.id === 'drop') return { text: 'Drop the sack on the flag (Space)', target: { ...DROP_TARGET, y: 60 }, kind: 'drop' };
-  if (m.id === 'storm') {
-    const rw = RUNWAYS[1];
-    return { text: 'Land on the Storm Rock strip', target: { x: rw.x, y: rw.elev, z: rw.z }, kind: 'land' };
+  return plane;
+}
+export function currentStep(run) {
+  return run.sortie.steps[run.stepIndex] || null;
+}
+export function stepTarget(step) {
+  if (!step) return null;
+  if (step.kind === 'land') {
+    const rw = runwayById(step.runway);
+    return { x: rw.x, y: rw.elev, z: rw.z };
   }
-  const rw = RUNWAYS[0];
-  return { text: 'Land on the home runway', target: { x: rw.x, y: rw.elev, z: rw.z }, kind: 'land' };
+  return step.target;
 }
 export function distanceTo(plane, target) {
   if (!target) return 0;
   return Math.round(Math.hypot(plane.x - target.x, plane.z - target.z));
 }
-export function missionChecklist(state) {
-  return [
-    { label: 'Three dawn rings', done: state.ringsDone >= 3 },
-    { label: 'Harbour mail drop', done: state.dropDone },
-    { label: 'Storm Rock landing', done: state.stormDone },
-    { label: 'Home before breakfast', done: state.homeDone },
-  ];
+export function objectiveText(run) {
+  const step = currentStep(run);
+  if (!step) return 'Sortie complete';
+  const total = run.sortie.steps.length;
+  return total > 1 ? `${step.label}  (${run.stepIndex + 1}/${total})` : step.label;
+}
+export function markerLabel(step) {
+  return step ? step.marker : '';
 }
