@@ -1,4 +1,4 @@
-// Twelve sorties over four island chains, and the three weather fronts
+// Fifteen sorties over four island chains, and the three weather fronts
 // that change how each one flies. A sortie is a list of objective steps;
 // each step type is a real mechanic in main.js, not menu text:
 // ring, drop, land, lowgate (below a ceiling), photo (Space shutter),
@@ -8,8 +8,8 @@ import { RINGS, FINAL_RINGS, DROP_TARGETS, PHOTO_POINTS } from './terrain.js';
 export const CHAINS = [
   { id: 'dawn', name: 'Dawn Post', blurb: 'Rings, harbour mail, and the Storm Rock strip.' },
   { id: 'west', name: 'West Pans', blurb: 'Low gates, brine jars, and a night landing.' },
-  { id: 'east', name: 'East Chain', blurb: 'Photo recon, a crosswind drop, a short strip.' },
-  { id: 'north', name: 'North Chain', blurb: 'Rescue pickup, a dead engine, then home.' },
+  { id: 'east', name: 'East Chain', blurb: 'Photo recon, crosswind drops, Ember Pan, a short strip.' },
+  { id: 'north', name: 'North Chain', blurb: 'Rescue pickup, a dead engine, night approach, then home.' },
 ];
 
 // Three fronts. Each one changes wind, gust, visibility or rain in the
@@ -133,6 +133,17 @@ export const SORTIES = [
     radio: ['Gull Spit keeper: wind is hard from the west.', 'Gull Spit keeper: low pass, early release.', 'Gull Spit keeper: got it off the rocks.'],
   },
   {
+    id: 'ember-survey', chain: 'east', name: 'Ember Pan Survey and Post', front: 'tradewind',
+    brief: 'Photograph the Ember pools, drop the post, land at Kelp Cay.',
+    start: { runway: 'kelp' }, par: 270, reward: 130, fuel: 92,
+    steps: [
+      photoStep(PHOTO_POINTS[2]),
+      dropStep(DROP_TARGETS.ember, 'Drop the sack on the Ember Pan flag (Space)'),
+      landStep('kelp', 'Land back at Kelp Cay'),
+    ],
+    radio: ['Kelp Cay: Ember pools first, camera ready.', 'Ember Pan: flag is up, tradewind pushing east.', 'Kelp Cay: plates and post both in. Fine circuit.'],
+  },
+  {
     id: 'kelp-short', chain: 'east', name: 'Short Strip at Kelp Cay', front: 'squall',
     brief: '240 metres of strip in a squall. Slow, flat, committed.',
     start: { x: 1120, y: 220, z: 1980, heading: 0.55, speedKt: 88, throttle: 0.5 },
@@ -158,6 +169,28 @@ export const SORTIES = [
     par: 150, reward: 130, fuel: 30, throttleCap: 0.22,
     steps: [landStep('far', 'Glide in and land at Far Pan')],
     radio: ['Far Pan: we copy, engine trouble. Strip is clear.', 'Far Pan: keep her nose down, speed is life.', 'Far Pan: dead stick and down safe.'],
+  },
+  {
+    id: 'north-night', chain: 'north', name: 'North Salt Night Approach', front: 'nightfog',
+    brief: 'Thread the north ring, then ride the PAPI lights into North Salt.',
+    start: { x: -40, y: 300, z: 2980, heading: -0.18, speedKt: 90, throttle: 0.54 },
+    par: 170, reward: 140, fuel: 66,
+    steps: [
+      ringStep({ x: -120, y: 205, z: 3380, r: 74 }, 'Thread the north approach ring'),
+      landStep('north', 'Land by PAPI lights at North Salt'),
+    ],
+    radio: ['North Salt: fog down, PAPI lights are on the threshold.', 'North Salt: two white, two red and you are on slope.', 'North Salt: down safe. The north post is open.'],
+  },
+  {
+    id: 'far-fragile', chain: 'north', name: 'Far Pan Fragile Post', front: 'squall',
+    brief: 'Fragile jars, two low gates in the squall, then Far Pan.',
+    start: { runway: 'north' }, par: 220, reward: 150, fuel: 88, fragile: true,
+    steps: [
+      gateStep(170, 3560, 100, 'Gate 1: stay below 100 m'),
+      gateStep(470, 3340, 95, 'Gate 2: stay below 95 m'),
+      landStep('far', 'Land gently at Far Pan'),
+    ],
+    radio: ['Far Pan: jars aboard and the squall is up. Gentle hands.', 'Far Pan: low gates, soft banks, mind the gusts.', 'Far Pan: jars counted in the rain. Good hands.'],
   },
   {
     id: 'three-fronts', chain: 'north', name: 'Three Fronts Home', front: 'tradewind',

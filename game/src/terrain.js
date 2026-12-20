@@ -1,7 +1,7 @@
 // The salt archipelago: four island chains, ground height, runways,
 // drop targets, photo points. Coordinates are metres, x east, z north,
 // y up. Heading 0 faces north (+z). Every named place here is flown to
-// by at least one of the twelve sorties in sorties.js.
+// by at least one of the fifteen sorties in sorties.js.
 export const ISLANDS = [
   { name: 'Home Salt', x: 0, z: 0, r: 470, h: 52, town: true, lighthouse: true, chain: 'Dawn Post' },
   { name: 'Ring Islet', x: 330, z: 1080, r: 300, h: 40, town: false, lighthouse: false, chain: 'Dawn Post' },
@@ -47,6 +47,7 @@ export const DROP_TARGETS = {
   harbour: { id: 'harbour', name: 'Drop Isle post flag', x: 980, z: 1980, r: 95 },
   gull: { id: 'gull', name: 'Gull Spit flag', x: 1780, z: 1520, r: 80 },
   home: { id: 'home', name: 'Home Salt flag', x: 300, z: -300, r: 85 },
+  ember: { id: 'ember', name: 'Ember Pan flag', x: 940, z: 3920, r: 85 },
 };
 export const DROP_TARGET = DROP_TARGETS.harbour;
 export const PHOTO_POINTS = [

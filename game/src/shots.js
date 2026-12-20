@@ -61,11 +61,11 @@ export function applyShot(game, name, helpers) {
     game.campaign.grades['gull-drop'] = { grade: 'S', score: 655, time: 88 };
     game.campaign.stats.sortiesDone = 8;
     game.campaign.totalScore = 5892;
-    helpers.prepareSortie(8);
+    helpers.prepareSortie(9);
     game.mode = 'flying';
     Object.assign(game.plane, { x: 1080, y: 152, z: 1920, heading: 0.56, pitch: 0.05, bank: -0.3,
       speedKt: 82, throttle: 0.48, fuel: 34, hull: 88, vy: -1.8, airborne: true, propAngle: 2.8 });
-    game.radio = SORTIES[8].radio[1];
+    game.radio = SORTIES[9].radio[1];
     game.toast = 'Kelp Cay short strip in the squall';
     game.toastSub = '240 metres of strip. Slow, flat, committed.';
     game.t = 11.1;

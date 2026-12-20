@@ -1,4 +1,4 @@
-# Saltpost: 12 sorties, 4 island chains, 3 storm fronts, 12 refits, 20 feats
+# Saltpost: 15 sorties, 4 island chains, 3 storm fronts, 12 refits, 24 feats
 
 [![make.fun](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/c/best-flight-game-20261219-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/kiroroai/best-flight-game-20261219-1200/rank.svg)](https://make.fun/c/best-flight-game-20261219-1200)
@@ -6,7 +6,7 @@
 
 A mail season over salt islands, built for the [make.fun best flight game bounty](https://make.fun/c/best-flight-game-20261219-1200).
 
-You fly a small high wing mail plane through a full season: 12 sorties over 4 island chains (Dawn Post, West Pans, East Chain, North Chain). Thread gold rings, drop mail sacks on flags, clear low gates under a ceiling, carry fragile brine jars, land by lamplight in night fog, photograph three pans, pick up a lighthouse keeper low and slow, glide in on a dead engine, then fly home through all 3 storm fronts (tradewind, squall, night fog). Each front changes wind, gusts, rain, fog and darkness in the flight model. Every sortie is graded S to C on time against par, hull kept, and precision, and pays scrip to spend on 12 hangar refits that change real flight numbers: engine, tank, hull, propeller, flaps, wing, radio, lamps, tundra tyres, cargo nets, parachute, camera lens. The logbook tracks grades and 20 feats earned from real flying. Fuel burns with throttle, slow and nose high stalls, and hard arrivals bend the hull. Progress saves in the browser.
+You fly a small high wing mail plane through a full season: 15 sorties over 4 island chains (Dawn Post, West Pans, East Chain, North Chain). Thread gold rings, drop mail sacks on flags, clear low gates under a ceiling, carry fragile brine jars, land by lamplight in night fog, photograph the pans, survey Ember Pan and post its mail in one circuit, pick up a lighthouse keeper low and slow, glide in on a dead engine, ride the PAPI glidepath lights into North Salt, run fragile jars through squall gates to Far Pan, then fly home through all 3 storm fronts (tradewind, squall, night fog). Each front changes wind, gusts, rain, fog and darkness in the flight model. Every sortie is graded S to C on time against par, hull kept, and precision, and pays scrip to spend on 12 hangar refits that change real flight numbers: engine, tank, hull, propeller, flaps, wing, radio, lamps, tundra tyres, cargo nets, parachute, camera lens. The logbook tracks grades and 24 feats earned from real flying. Fuel burns with throttle, slow and nose high stalls, and hard arrivals bend the hull. Progress saves in the browser.
 
 ## Play
 
@@ -24,9 +24,9 @@ Controls:
 
 ## Layout
 
-- `game/src/sorties.js`: 12 sorties, 4 chains, 3 weather fronts, front environment
+- `game/src/sorties.js`: 15 sorties, 4 chains, 3 weather fronts, front environment
 - `game/src/refits.js`: 12 refits and the flight parameters they change
-- `game/src/feats.js`: 20 logbook feats checked against gameplay counters
+- `game/src/feats.js`: 24 logbook feats checked against gameplay counters
 - `game/src/campaign.js`: scrip, grades, unlocks, season save
 - `game/src/screens.js`: hangar route map, refit bench, logbook, debrief
 - `game/src/terrain.js`: 15 islands, 8 runways, rings, drop flags, photo points

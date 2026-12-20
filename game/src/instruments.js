@@ -68,7 +68,7 @@ export function drawFlightData(ctx, w, plane) {
 
 export function drawObjective(ctx, view) {
   panel(ctx, 16, 14, 404, 132, 12);
-  label(ctx, `${view.chainName}  ·  Sortie ${view.sortieNumber} of 12`, 32, 40, 15, PALETTE.gold);
+  label(ctx, `${view.chainName}  ·  Sortie ${view.sortieNumber} of ${view.sortieTotal}`, 32, 40, 15, PALETTE.gold);
   label(ctx, view.sortieName, 32, 66, 21, PALETTE.hudText, 'left', 800);
   label(ctx, view.objectiveText, 32, 92, 16, PALETTE.hudText, 'left', 700);
   const dist = view.distance >= 1000
@@ -224,8 +224,8 @@ export function drawTitleCard(ctx, w, h, mode, summary = '') {
   panel(ctx, x, y, bw, bh, 16);
   if (mode === 'title') {
     label(ctx, 'SALTPOST', x + 34, y + 64, 52, PALETTE.hudText, 'left', 900);
-    label(ctx, '12 sorties, 4 island chains, 3 storm fronts,', x + 36, y + 100, 20, PALETTE.gold, 'left', 800);
-    label(ctx, '12 refits, 20 feats', x + 36, y + 128, 20, PALETTE.gold, 'left', 800);
+    label(ctx, '15 sorties, 4 island chains, 3 storm fronts,', x + 36, y + 100, 20, PALETTE.gold, 'left', 800);
+    label(ctx, '12 refits, 24 feats', x + 36, y + 128, 20, PALETTE.gold, 'left', 800);
     const lines = [
       'Fly the mail season over the salt islands.',
       'Rings, drops, low gates, fragile jars, night fog,',
@@ -240,7 +240,7 @@ export function drawTitleCard(ctx, w, h, mode, summary = '') {
   } else {
     label(ctx, mode === 'won' ? 'Season complete' : 'Down in the salt', x + 34, y + 62, 38, PALETTE.hudText, 'left', 900);
     label(ctx, mode === 'won'
-      ? 'All 12 sorties flown. The kettle is on.'
+      ? 'All 15 sorties flown. The kettle is on.'
       : 'The salt pans keep what they catch. Fly it again.', x + 36, y + 100, 17, PALETTE.hudText, 'left', 600);
     if (summary) label(ctx, summary, x + 36, y + 132, 16, PALETTE.gold, 'left', 700);
     ctx.beginPath(); ctx.roundRect(x + 34, y + 176, 360, 46, 10);

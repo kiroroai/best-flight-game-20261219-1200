@@ -1,5 +1,5 @@
 // Saltpost entry point: campaign flow, objective checks, rendering order.
-// Twelve sorties over four island chains. The hangar sits between every
+// Fifteen sorties over four island chains. The hangar sits between every
 // flight: earn scrip, fit refits, read the logbook, fly the next sortie.
 import { clamp } from './config.js';
 import { onRunway, runwayById } from './terrain.js';
@@ -9,7 +9,7 @@ import {
 } from './flight-model.js';
 import { SORTIES, CHAINS, FRONTS, frontEnvironment, windLabel, stepFront } from './sorties.js';
 import { REFITS, refitParams, buyRefit } from './refits.js';
-import { awardFeats } from './feats.js';
+import { awardFeats, FEATS } from './feats.js';
 import {
   createCampaign, loadCampaign, saveCampaign, completeSortie,
   isUnlocked, nextSortieIndex, seasonSummary,
@@ -421,6 +421,7 @@ function frame(now) {
     drawObjective(ctx, {
       chainName: chain.name,
       sortieNumber: SORTIES.indexOf(game.run.sortie) + 1,
+      sortieTotal: SORTIES.length,
       sortieName: game.run.sortie.name,
       objectiveText: objectiveText(game.run),
       distance: distanceTo(game.plane, target),
@@ -439,7 +440,7 @@ function frame(now) {
     if (game.mode === 'title') drawTitleCard(ctx, w, h, 'title');
     if (game.mode === 'lost') {
       const s = seasonSummary(game.campaign);
-      drawTitleCard(ctx, w, h, 'lost', `Season ${s.done}/${s.of} flown, score ${s.totalScore}, feats ${s.feats}/20`);
+      drawTitleCard(ctx, w, h, 'lost', `Season ${s.done}/${s.of} flown, score ${s.totalScore}, feats ${s.feats}/${FEATS.length}`);
     }
     if (game.mode === 'debrief') drawDebrief(ctx, w, h, game);
   }

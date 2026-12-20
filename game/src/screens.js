@@ -1,4 +1,4 @@
-// Hangar screens: route map with the twelve sorties, the refit bench,
+// Hangar screens: route map with the fifteen sorties, the refit bench,
 // the logbook of grades and feats, and the sortie debrief. Drawn over
 // the live dawn scene. Every row registers a click rectangle, and the
 // same selection moves with arrow keys, so mouse and keyboard agree.
@@ -71,23 +71,23 @@ export function drawRouteMap(ctx, x, y, w, h, campaign, selected) {
 function drawSortieList(ctx, game, x, y, w) {
   const { campaign } = game;
   SORTIES.forEach((sortie, i) => {
-    const ry = y + i * 37;
+    const ry = y + i * 30;
     const unlocked = isUnlocked(campaign, i);
     const grade = campaign.grades[sortie.id];
     if (i === game.selected) {
-      ctx.beginPath(); ctx.roundRect(x, ry, w, 34, 8);
+      ctx.beginPath(); ctx.roundRect(x, ry, w, 27, 8);
       ctx.fillStyle = 'rgba(179,64,42,0.85)'; ctx.fill();
       ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 2; ctx.stroke();
     }
-    game.clickRects.push({ x, y: ry, w, h: 34, action: 'sortie', index: i });
+    game.clickRects.push({ x, y: ry, w, h: 27, action: 'sortie', index: i });
     const chain = CHAINS.find((c) => c.id === sortie.chain);
-    text(ctx, `${i + 1}`, x + 12, ry + 23, 15, PALETTE.gold, 'left', 900);
-    text(ctx, sortie.name, x + 42, ry + 23, 15.5,
+    text(ctx, `${i + 1}`, x + 12, ry + 19, 14, PALETTE.gold, 'left', 900);
+    text(ctx, sortie.name, x + 42, ry + 19, 14.5,
       unlocked ? PALETTE.hudText : 'rgba(200,216,210,0.45)', 'left', 800);
-    text(ctx, chain.name, x + 330, ry + 23, 13, CHAIN_COLORS[sortie.chain], 'left', 700);
-    text(ctx, FRONTS[sortie.front].name, x + 452, ry + 23, 13, PALETTE.hudDim, 'left', 600);
+    text(ctx, chain.name, x + 330, ry + 19, 12.5, CHAIN_COLORS[sortie.chain], 'left', 700);
+    text(ctx, FRONTS[sortie.front].name, x + 452, ry + 19, 12.5, PALETTE.hudDim, 'left', 600);
     text(ctx, grade ? grade.grade : unlocked ? `${sortie.reward} scrip` : 'locked',
-      x + w - 14, ry + 23, 15, grade ? PALETTE.gold : PALETTE.hudDim, 'right', 900);
+      x + w - 14, ry + 19, 14, grade ? PALETTE.gold : PALETTE.hudDim, 'right', 900);
   });
 }
 
@@ -119,20 +119,20 @@ function drawLogbook(ctx, game, x, y, w) {
   const { campaign } = game;
   text(ctx, 'Sortie grades', x, y + 4, 17, PALETTE.gold, 'left', 800);
   SORTIES.forEach((sortie, i) => {
-    const ry = y + 18 + i * 34;
+    const ry = y + 14 + i * 29;
     const grade = campaign.grades[sortie.id];
-    text(ctx, `${i + 1}. ${sortie.name}`, x, ry + 20, 14.5,
+    text(ctx, `${i + 1}. ${sortie.name}`, x, ry + 18, 13.5,
       grade ? PALETTE.hudText : 'rgba(200,216,210,0.5)', 'left', 700);
     text(ctx, grade ? `${grade.grade}  ${grade.score} pts  ${grade.time}s` : 'not flown',
-      x + 430, ry + 20, 14.5, grade ? PALETTE.gold : PALETTE.hudDim, 'right', 800);
+      x + 430, ry + 18, 13.5, grade ? PALETTE.gold : PALETTE.hudDim, 'right', 800);
   });
   const fx = x + 470;
-  text(ctx, `Feats ${campaign.feats.length} of 20`, fx, y + 4, 17, PALETTE.gold, 'left', 800);
+  text(ctx, `Feats ${campaign.feats.length} of ${FEATS.length}`, fx, y + 4, 17, PALETTE.gold, 'left', 800);
   FEATS.forEach((feat, i) => {
-    const col = Math.floor(i / 10);
-    const row = i % 10;
+    const col = Math.floor(i / 12);
+    const row = i % 12;
     const cx = fx + col * ((w - 470) / 2);
-    const cy = y + 18 + row * 41;
+    const cy = y + 14 + row * 36;
     const done = campaign.feats.includes(feat.id);
     ctx.strokeStyle = done ? PALETTE.good : 'rgba(200,216,210,0.5)';
     ctx.lineWidth = 2;
@@ -153,10 +153,10 @@ export function drawHangar(ctx, w, h, game) {
   const summary = seasonSummary(game.campaign);
   panel(ctx, 24, 18, w - 48, h - 36, 18, 'rgba(14,36,42,0.96)');
   text(ctx, 'SALTPOST HANGAR', 52, 64, 32, PALETTE.hudText, 'left', 900);
-  text(ctx, '12 sorties, 4 island chains, 3 storm fronts, 12 refits, 20 feats',
+  text(ctx, `${SORTIES.length} sorties, 4 island chains, 3 storm fronts, ${REFITS.length} refits, ${FEATS.length} feats`,
     52, 92, 16, PALETTE.gold, 'left', 800);
   text(ctx, `Scrip ${game.campaign.scrip}`, w - 52, 58, 24, PALETTE.gold, 'right', 900);
-  text(ctx, `Season ${summary.done}/${summary.of} flown   Score ${summary.totalScore}   Feats ${summary.feats}/20`,
+  text(ctx, `Season ${summary.done}/${summary.of} flown   Score ${summary.totalScore}   Feats ${summary.feats}/${FEATS.length}`,
     w - 52, 86, 15, PALETTE.hudDim, 'right', 700);
   const tabs = [['routes', '1 Routes'], ['refits', '2 Refit bench'], ['logbook', '3 Logbook']];
   tabs.forEach(([id, label], i) => {

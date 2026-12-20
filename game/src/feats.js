@@ -1,4 +1,4 @@
-// Twenty feats in the logbook. Each one checks a counter that real
+// Twenty-four feats in the logbook. Each one checks a counter that real
 // gameplay events increment in main.js: rings threaded, sacks landed,
 // photographs taken, landings judged. Nothing here unlocks from a menu.
 export const FEATS = [
@@ -19,9 +19,13 @@ export const FEATS = [
   { id: 'high-pan', name: 'High Pan', how: 'Reach 400 m altitude', check: (s) => s.maxAlt >= 400 },
   { id: 'fumes', name: 'On Fumes', how: 'Land with under 12 fuel', check: (s) => s.fumeLandings >= 1 },
   { id: 'chain-done', name: 'Chain Complete', how: 'Finish one island chain', check: (s) => s.chainsDone >= 1 },
-  { id: 'half-season', name: 'Half Season', how: 'Finish 6 sorties', check: (s) => s.sortiesDone >= 6 },
+  { id: 'half-season', name: 'Half Season', how: 'Finish 7 sorties', check: (s) => s.sortiesDone >= 7 },
   { id: 'hangar-regular', name: 'Hangar Regular', how: 'Fit 6 refits', check: (s) => s.refitsOwned >= 6 },
-  { id: 'season-ace', name: 'Season Ace', how: 'Finish all 12 sorties', check: (s) => s.sortiesDone >= 12 },
+  { id: 'ring-veteran', name: 'Ring Veteran', how: 'Thread 10 rings in the season', check: (s) => s.rings >= 10 },
+  { id: 'sack-master', name: 'Sack Master', how: 'Land 4 mail sacks on flags', check: (s) => s.drops >= 4 },
+  { id: 'three-chains', name: 'Three Chains', how: 'Finish three island chains', check: (s) => s.chainsDone >= 3 },
+  { id: 'full-bench', name: 'Full Bench', how: 'Fit all 12 refits', check: (s) => s.refitsOwned >= 12 },
+  { id: 'season-ace', name: 'Season Ace', how: 'Finish all 15 sorties', check: (s) => s.sortiesDone >= 15 },
 ];
 
 export function createStats() {
