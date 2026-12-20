@@ -48,9 +48,13 @@ export function applyShot(game, name, helpers) {
     midSeason(game);
     helpers.prepareSortie(5);
     game.mode = 'flying';
-    // On final to West Pan, a touch right of centreline, riding the
-    // PAPI slope: two white, two red beside the threshold.
-    Object.assign(game.plane, { x: -740, y: 69, z: 263, heading: -0.4, pitch: -0.02, bank: -0.08,
+    // Intercepting final to West Pan from left of centreline,
+    // slipping toward it, so the island and lit strip run side-on
+    // clear right of the fuselage, under the raised right wing
+    // instead of hidden behind it, threshold PAPI row and LAND HERE
+    // marker with them. On the PAPI slope at 580 m out: two white,
+    // two red beside the threshold.
+    Object.assign(game.plane, { x: -1315, y: 74, z: -45, heading: -0.1, pitch: -0.02, bank: -0.3,
       speedKt: 79, throttle: 0.46, fuel: 41, hull: 94, vy: -3.8, airborne: true, propAngle: 1.9 });
     game.radio = SORTIES[5].radio[1];
     game.toast = 'Night mail, PAPI lights ahead';
@@ -65,9 +69,13 @@ export function applyShot(game, name, helpers) {
     game.campaign.totalScore = 5892;
     helpers.prepareSortie(9);
     game.mode = 'flying';
-    // Short final to Kelp Cay in the squall, PAPI row lit beside the
-    // threshold, plane a touch right of centreline so both read.
-    Object.assign(game.plane, { x: 1800, y: 70, z: 2093, heading: -0.25, pitch: -0.01, bank: -0.12,
+    // Intercepting final to Kelp Cay in the squall from left of
+    // centreline, slipping toward it, so the island and short strip
+    // run side-on clear right of the fuselage, under the raised
+    // right wing instead of hidden behind it, threshold PAPI row
+    // and LAND HERE marker with them. On the PAPI slope at 580 m
+    // out: two white, two red beside the threshold.
+    Object.assign(game.plane, { x: 1209, y: 82, z: 1818, heading: 0.05, pitch: -0.02, bank: -0.3,
       speedKt: 82, throttle: 0.48, fuel: 34, hull: 88, vy: -4.0, airborne: true, propAngle: 2.8 });
     game.radio = SORTIES[9].radio[1];
     game.toast = 'Kelp Cay short strip in the squall';
