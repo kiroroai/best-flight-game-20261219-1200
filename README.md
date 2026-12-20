@@ -30,11 +30,11 @@ Controls:
 - `game/src/campaign.js`: scrip, grades, unlocks, season save
 - `game/src/screens.js`: hangar route map, refit bench, logbook, debrief
 - `game/src/terrain.js`: 15 islands, 8 runways, rings, drop flags, photo points
-- `game/src/flight-model.js`: throttle, stall, fuel, damage, cargo wear, landing judgement
+- `game/src/flight-model.js`: throttle, stall, fuel, damage, cargo wear, landing judgement, PAPI approach slope, drop sight prediction
 - `game/src/missions.js`: sortie runtime, spawn, objective geometry
-- `game/src/render-world.js`: pseudo 3D projection, sea, terraces, rings, gates, weather
+- `game/src/render-world.js`: pseudo 3D projection, sea, terraces, rings, gates, PAPI threshold lights, drop sight reticle, weather
 - `game/src/render-plane.js`: the mail plane in chase view
-- `game/src/instruments.js`: HUD, compass strip, radio strip, gauges, throttle lever
+- `game/src/instruments.js`: HUD, compass strip, radio strip, gauges, throttle lever, PAPI and drop sight panels
 - `game/src/input.js`, `game/src/audio.js`, `game/src/shots.js`: input, sound, screenshot poses
 - `main.ts`: copies `game/` and `screenshots/` to the output and writes the dossier
 

@@ -5,7 +5,7 @@ import { clamp } from './config.js';
 import { onRunway, runwayById } from './terrain.js';
 import {
   stepFlight, ringPassed, ringCentreDistance, createPackage,
-  stepPackage, dropScore, cargoWear,
+  stepPackage, dropScore, cargoWear, approachSlope, predictDropLanding,
 } from './flight-model.js';
 import { SORTIES, CHAINS, FRONTS, frontEnvironment, windLabel, stepFront } from './sorties.js';
 import { REFITS, refitParams, buyRefit } from './refits.js';
@@ -17,7 +17,7 @@ import {
 import { createRun, spawnPlane, currentStep, stepTarget, distanceTo, objectiveText, markerLabel } from './missions.js';
 import { makeCamera, drawWorld, drawObjectiveMarker, drawWeatherOverlay } from './render-world.js';
 import { drawPlane } from './render-plane.js';
-import { drawCompassStrip, drawFlightData, drawObjective, drawInstrumentPanel, drawToast, drawTitleCard } from './instruments.js';
+import { drawCompassStrip, drawFlightData, drawObjective, drawInstrumentPanel, drawToast, drawTitleCard, drawApproachPanel, drawDropSightPanel } from './instruments.js';
 import { drawHangar, drawDebrief } from './screens.js';
 import { createInput } from './input.js';
 import { createAudio } from './audio.js';
@@ -404,8 +404,20 @@ function frame(now) {
   const step = currentStep(game.run);
   const target = stepTarget(step);
   const cam = makeCamera(game.plane, w, h);
+  // Approach aids from the same geometry the objectives judge: PAPI
+  // slope on landing steps, predicted sack landing on drop steps.
+  let approach = null;
+  if (step && step.kind === 'land' && game.plane.airborne) {
+    const slope = approachSlope(game.plane, runwayById(step.runway));
+    if (slope.distanceM > -60 && slope.distanceM < 2400 && Math.abs(slope.acrossM) < 850) {
+      approach = slope;
+    }
+  }
+  const dropSight = step && step.kind === 'drop' && game.run.sackReady && game.plane.airborne
+    ? predictDropLanding(game.plane, env, game.params)
+    : null;
   drawWorld(ctx, cam, {
-    env, t: game.t, plane: game.plane, pkg: game.pkg, step,
+    env, t: game.t, plane: game.plane, pkg: game.pkg, step, dropSight,
     activeRunway: step && step.kind === 'land' ? step.runway : null,
     lampRange: game.params.lampRange,
   });
@@ -435,6 +447,8 @@ function frame(now) {
     });
     drawCompassStrip(ctx, w, game.plane.heading);
     drawFlightData(ctx, w, game.plane);
+    if (approach) drawApproachPanel(ctx, w, approach);
+    if (dropSight) drawDropSightPanel(ctx, w, dropSight, step.dropTarget);
     drawToast(ctx, w, game.toast, game.toastSub);
     drawInstrumentPanel(ctx, w, h, game.plane);
     if (game.mode === 'title') drawTitleCard(ctx, w, h, 'title');

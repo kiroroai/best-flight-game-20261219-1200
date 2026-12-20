@@ -209,6 +209,42 @@ export function drawInstrumentPanel(ctx, w, h, plane) {
   label(ctx, 'Drag to steer   R retry   P pause', w - 16, y + 98, 15, PALETTE.hudDim, 'right');
 }
 
+// Cockpit repeater for the threshold PAPI row: same four lamps, same
+// order, plus the measured slope so the approach can be flown by
+// numbers when fog hides the strip.
+export function drawApproachPanel(ctx, w, approach) {
+  if (!approach) return;
+  const bw = 252, x = w - bw - 16, y = 232;
+  panel(ctx, x, y, bw, 84, 10);
+  label(ctx, 'PAPI GLIDEPATH', x + 14, y + 24, 13, PALETTE.gold);
+  label(ctx, approach.label, x + bw - 14, y + 24, 15,
+    approach.onSlope ? PALETTE.good : PALETTE.warn, 'right', 900);
+  approach.lights.forEach((white, i) => {
+    const cx = x + 30 + i * 36, cy = y + 48;
+    ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+    ctx.fillStyle = white ? '#fff8dc' : '#ff4a2e'; ctx.fill();
+    ctx.strokeStyle = 'rgba(253,246,233,0.75)'; ctx.lineWidth = 2; ctx.stroke();
+  });
+  label(ctx, `${approach.whites}W ${4 - approach.whites}R`, x + bw - 14, y + 54, 15, PALETTE.hudText, 'right', 800);
+  label(ctx, `Slope ${approach.angleDeg.toFixed(1)} deg, ideal ${approach.idealDeg.toFixed(1)}, ${approach.distanceM} m out`,
+    x + 14, y + 76, 12, PALETTE.hudDim);
+}
+// Drop sight readout: where a sack released now would land, from the
+// same package physics, so the release point is a decision not a guess.
+export function drawDropSightPanel(ctx, w, sight, target) {
+  if (!sight || !target) return;
+  const bw = 252, x = w - bw - 16, y = 232;
+  const offsetM = Math.round(Math.hypot(sight.x - target.x, sight.z - target.z));
+  panel(ctx, x, y, bw, 84, 10);
+  label(ctx, 'DROP SIGHT', x + 14, y + 24, 13, PALETTE.gold);
+  label(ctx, offsetM <= target.r ? 'ON THE FLAG' : 'LEAD IT', x + bw - 14, y + 24, 15,
+    offsetM <= target.r ? PALETTE.good : PALETTE.warn, 'right', 900);
+  label(ctx, `${offsetM} m`, x + 14, y + 56, 26, PALETTE.hudText, 'left', 900);
+  label(ctx, 'from the flag', x + 102, y + 56, 13, PALETTE.hudDim);
+  label(ctx, `Fall ${sight.fallSeconds}s, wind drift ${sight.driftM} m if dropped now`,
+    x + 14, y + 76, 12, PALETTE.hudDim);
+}
+
 export function drawToast(ctx, w, text, sub) {
   if (!text) return;
   const bw = Math.min(620, w - 80), x = w / 2 - bw / 2, y = 76;

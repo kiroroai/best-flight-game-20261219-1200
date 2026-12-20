@@ -2,6 +2,7 @@
 // Camera sits behind and above the plane, looking along its heading.
 import { PALETTE, clamp, seededRandom } from './config.js';
 import { ISLANDS, RUNWAYS, LIGHTHOUSES, townHouses, groundHeightAt } from './terrain.js';
+import { approachSlope } from './flight-model.js';
 
 export function makeCamera(plane, w, h) {
   const back = 95, up = 34;
@@ -178,6 +179,84 @@ export function drawRunway(ctx, cam, rw, active, lampScale = 1) {
       ctx.fillStyle = active ? '#ffd97a' : '#e8cfa0'; ctx.fill();
     }
   }
+}
+
+// PAPI row beside the active threshold: four lamp boxes whose colours
+// come from approachSlope, so the row the pilot flies toward and the
+// HUD repeater always agree. Left of the strip, pilot's view order.
+export function drawPapiLights(ctx, cam, plane, rw) {
+  const approach = approachSlope(plane, rw);
+  if (!plane.airborne || approach.distanceM < -80 || approach.distanceM > 2600) return;
+  if (Math.abs(approach.acrossM) > 850) return;
+  const sin = Math.sin(rw.heading), cos = Math.cos(rw.heading);
+  const at = (along, across, y) => [
+    rw.x + sin * along + cos * across, y, rw.z + cos * along - sin * across,
+  ];
+  const hl = rw.length / 2, hw = rw.width / 2;
+  approach.lights.forEach((white, i) => {
+    const across = -(hw + 16) - (3 - i) * 11;
+    const along = -hl + 6;
+    poly(ctx, cam, [
+      at(along - 3.4, across - 3.6, rw.elev + 0.6), at(along + 3.4, across - 3.6, rw.elev + 0.6),
+      at(along + 3.4, across + 3.6, rw.elev + 0.6), at(along - 3.4, across + 3.6, rw.elev + 0.6),
+    ], '#22333a');
+    const [x, , z] = at(along, across, rw.elev);
+    const p = project(cam, x, rw.elev + 3.2, z);
+    if (!p) return;
+    const r = clamp(5.6 * p.scale, 2.4, 8.5);
+    ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.9, 0, Math.PI * 2);
+    ctx.fillStyle = white ? 'rgba(255,244,200,0.32)' : 'rgba(255,74,46,0.34)';
+    ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = white ? '#fff8dc' : '#ff4a2e';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(24,32,36,0.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+    if (i === 0 && p.depth < 1900) {
+      ctx.font = `800 ${clamp(14 * p.scale, 10, 15)}px system-ui, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.strokeStyle = 'rgba(18,42,47,0.85)'; ctx.lineWidth = 4;
+      ctx.strokeText('PAPI', p.x - r, p.y - r * 2.6);
+      ctx.fillStyle = '#fdf6e9';
+      ctx.fillText('PAPI', p.x - r, p.y - r * 2.6);
+    }
+  });
+}
+// Drop sight reticle: dotted fall path from the plane and a ground
+// ring where the sack would land if released now, coloured by whether
+// that spot scores on the flag.
+export function drawDropSight(ctx, cam, sight, target) {
+  if (!sight || !target) return;
+  ctx.fillStyle = 'rgba(253,246,233,0.85)';
+  for (const pt of sight.path) {
+    const p = project(cam, pt.x, pt.y, pt.z);
+    if (!p) continue;
+    ctx.beginPath(); ctx.arc(p.x, p.y, clamp(2.6 * p.scale, 1.6, 4), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const gy = groundHeightAt(sight.x, sight.z);
+  const c = project(cam, sight.x, gy + 2, sight.z);
+  if (!c) return;
+  const offsetM = Math.round(Math.hypot(sight.x - target.x, sight.z - target.z));
+  const scores = offsetM <= target.r;
+  const rx = clamp(48 * c.scale, 16, 74), ry = rx * 0.42;
+  ctx.strokeStyle = scores ? '#7fc97f' : '#e8b13c';
+  ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.ellipse(c.x, c.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(c.x - rx - 12, c.y); ctx.lineTo(c.x - rx * 0.35, c.y);
+  ctx.moveTo(c.x + rx * 0.35, c.y); ctx.lineTo(c.x + rx + 12, c.y);
+  ctx.moveTo(c.x, c.y - ry - 10); ctx.lineTo(c.x, c.y - ry * 0.35);
+  ctx.moveTo(c.x, c.y + ry * 0.35); ctx.lineTo(c.x, c.y + ry + 10);
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(c.x, c.y, 4.4, 0, Math.PI * 2);
+  ctx.fillStyle = scores ? '#7fc97f' : '#e8b13c'; ctx.fill();
+  const text = `SACK LANDS HERE · ${offsetM} m from flag`;
+  ctx.font = '800 14px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.strokeStyle = 'rgba(18,42,47,0.88)'; ctx.lineWidth = 4.5;
+  ctx.strokeText(text, c.x, c.y - ry - 20);
+  ctx.fillStyle = '#fdf6e9';
+  ctx.fillText(text, c.x, c.y - ry - 20);
 }
 
 export function drawTown(ctx, cam, isl) {
@@ -444,8 +523,11 @@ export function drawWorld(ctx, cam, view) {
   const lampScale = env.dark > 0.5 ? (view.lampRange ? 2.1 : 1.45) : 1;
   for (const rw of RUNWAYS) drawRunway(ctx, cam, rw, view.activeRunway === rw.id, lampScale);
   for (const lh of LIGHTHOUSES) drawLighthouse(ctx, cam, lh, view.t, env.storm || env.dark > 0.5);
+  const activeRw = RUNWAYS.find((rw) => rw.id === view.activeRunway);
+  if (activeRw) drawPapiLights(ctx, cam, view.plane, activeRw);
   const step = view.step;
   if (step && step.kind === 'drop') drawDropTarget(ctx, cam, view.t, step.dropTarget);
+  if (step && step.kind === 'drop' && view.dropSight) drawDropSight(ctx, cam, view.dropSight, step.dropTarget);
   if (step && step.kind === 'ring') drawRing(ctx, cam, step.ring, 'next', view.t);
   if (step && step.kind === 'lowgate') drawLowGate(ctx, cam, step, view.t);
   if (step && step.kind === 'photo') drawPhotoPoint(ctx, cam, step.point);

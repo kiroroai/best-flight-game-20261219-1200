@@ -48,11 +48,13 @@ export function applyShot(game, name, helpers) {
     midSeason(game);
     helpers.prepareSortie(5);
     game.mode = 'flying';
-    Object.assign(game.plane, { x: -720, y: 118, z: 390, heading: -0.75, pitch: 0.02, bank: -0.18,
-      speedKt: 79, throttle: 0.46, fuel: 41, hull: 94, vy: -1.2, airborne: true, propAngle: 1.9 });
+    // On final to West Pan, a touch right of centreline, riding the
+    // PAPI slope: two white, two red beside the threshold.
+    Object.assign(game.plane, { x: -740, y: 69, z: 263, heading: -0.4, pitch: -0.02, bank: -0.08,
+      speedKt: 79, throttle: 0.46, fuel: 41, hull: 94, vy: -3.8, airborne: true, propAngle: 1.9 });
     game.radio = SORTIES[5].radio[1];
-    game.toast = 'Night mail, West Pan lamps ahead';
-    game.toastSub = 'Fog front. Trust the compass and the strip lights.';
+    game.toast = 'Night mail, PAPI lights ahead';
+    game.toastSub = 'Two white, two red: on slope through the fog.';
     game.t = 8.4;
   } else if (name === 'storm') {
     midSeason(game);
@@ -63,11 +65,13 @@ export function applyShot(game, name, helpers) {
     game.campaign.totalScore = 5892;
     helpers.prepareSortie(9);
     game.mode = 'flying';
-    Object.assign(game.plane, { x: 1080, y: 152, z: 1920, heading: 0.56, pitch: 0.05, bank: -0.3,
-      speedKt: 82, throttle: 0.48, fuel: 34, hull: 88, vy: -1.8, airborne: true, propAngle: 2.8 });
+    // Short final to Kelp Cay in the squall, PAPI row lit beside the
+    // threshold, plane a touch right of centreline so both read.
+    Object.assign(game.plane, { x: 1800, y: 70, z: 2093, heading: -0.25, pitch: -0.01, bank: -0.12,
+      speedKt: 82, throttle: 0.48, fuel: 34, hull: 88, vy: -4.0, airborne: true, propAngle: 2.8 });
     game.radio = SORTIES[9].radio[1];
     game.toast = 'Kelp Cay short strip in the squall';
-    game.toastSub = '240 metres of strip. Slow, flat, committed.';
+    game.toastSub = '240 metres of strip. PAPI says on slope.';
     game.t = 11.1;
   } else {
     return false;

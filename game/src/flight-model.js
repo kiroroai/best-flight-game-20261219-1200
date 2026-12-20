@@ -3,7 +3,7 @@
 // page. Refit params come from refits.js and change real numbers here:
 // top speed, stall speed, tank, climb, roll, and damage taken.
 import { WORLD, clamp, wrapAngle } from './config.js';
-import { groundHeightAt, onRunway, RUNWAYS } from './terrain.js';
+import { groundHeightAt, onRunway, runwayLocal, RUNWAYS } from './terrain.js';
 import { baseParams } from './refits.js';
 
 export function createPlane() {
@@ -130,6 +130,60 @@ export function dropScore(pkg, target) {
   if (d <= target.r) return { points: 180, label: 'Inside the target circle', distance: Math.round(d) };
   if (d <= target.r * 2) return { points: 60, label: 'Close. The harbour kids will fetch it', distance: Math.round(d) };
   return { points: 0, label: 'Missed the island post', distance: Math.round(d) };
+}
+// PAPI glidepath: four lights beside the threshold, white when the
+// plane sits above that light's beam, red below it. The beams fan
+// around a steep bush-strip slope, so two white and two red means the
+// plane is on the approach path the landing judgement rewards. The
+// angle comes from real geometry: height above the strip over the
+// along-track distance still to run to the threshold.
+export const PAPI_IDEAL_DEG = 5.5;
+export function papiLightsForAngle(angleDeg) {
+  // True means that lamp shows white. Lamp order is left to right as
+  // the pilot sees the row, the same order the HUD repeater draws, so
+  // on slope reads two white then two red.
+  const beams = [PAPI_IDEAL_DEG - 1.1, PAPI_IDEAL_DEG - 0.37,
+    PAPI_IDEAL_DEG + 0.37, PAPI_IDEAL_DEG + 1.1];
+  return beams.map((beam) => angleDeg >= beam);
+}
+export function approachSlope(plane, runway) {
+  const local = runwayLocal(runway, plane.x, plane.z);
+  const distanceM = -runway.length / 2 - local.along;
+  const heightAboveM = plane.y - runway.elev;
+  const angleDeg = Math.atan2(heightAboveM, Math.max(1, distanceM)) * 180 / Math.PI;
+  const lights = papiLightsForAngle(angleDeg);
+  const whites = lights.filter(Boolean).length;
+  const state = whites === 4 ? 'high' : whites === 3 ? 'slightly-high'
+    : whites === 2 ? 'on-slope' : whites === 1 ? 'slightly-low' : 'low';
+  const label = { high: 'HIGH', 'slightly-high': 'SLIGHTLY HIGH', 'on-slope': 'ON SLOPE',
+    'slightly-low': 'SLIGHTLY LOW', low: 'LOW' }[state];
+  return {
+    angleDeg, idealDeg: PAPI_IDEAL_DEG, lights, whites, state, label,
+    onSlope: state === 'on-slope',
+    distanceM: Math.round(distanceM), heightAboveM: Math.round(heightAboveM),
+    acrossM: Math.round(local.across),
+  };
+}
+// Drop sight: fly the sack before it leaves the plane. The prediction
+// runs the same package physics the real drop uses, wind drift and
+// parachute refit included, so the marker on the ground is where a
+// sack released this instant would actually land.
+export function predictDropLanding(plane, env, params = baseParams()) {
+  const pkg = createPackage(plane);
+  const path = [{ x: pkg.x, y: pkg.y, z: pkg.z }];
+  const dt = 0.05;
+  let fallSeconds = 0;
+  for (let i = 0; i < 1200 && !pkg.landed; i++) {
+    stepPackage(pkg, dt, env, params);
+    fallSeconds += dt;
+    if (i % 16 === 15) path.push({ x: pkg.x, y: pkg.y, z: pkg.z });
+  }
+  path.push({ x: pkg.x, y: pkg.y, z: pkg.z });
+  return {
+    x: pkg.x, y: pkg.y, z: pkg.z, path,
+    fallSeconds: Math.round(fallSeconds * 10) / 10,
+    driftM: Math.round(Math.hypot(pkg.x - plane.x, pkg.z - plane.z)),
+  };
 }
 // Fragile cargo wear per second: hard banks, stalls and squall shake
 // break brine jars. Cargo nets halve it through params.cargoScale.
